@@ -1,0 +1,60 @@
+{
+  "host": "umb-b300-057 (colossus_b300)",
+  "hardware": {
+    "gpu": "NVIDIA B300 SXM6 AC",
+    "arch": "sm_103a",
+    "gpus_per_node": 8,
+    "sms_per_gpu": 148,
+    "hbm3e_gb_per_gpu": 287.43,
+    "l2_cache_mb_per_gpu": 132.64,
+    "max_smem_per_sm_bytes": 233472,
+    "interconnect": "NV18 full-mesh NVLink5 (900 GB/s uni / 1.8 TB/s bidir per GPU)",
+    "multicast_sharp_supported": true,
+    "cluster_occupancy_at_220kb_smem": {
+      "cluster_width_1": {"clusters": 148, "sms": 148, "pct": 100.0},
+      "cluster_width_2": {"clusters": 74, "sms": 148, "pct": 100.0},
+      "cluster_width_4": {"clusters": 33, "sms": 132, "pct": 89.2},
+      "cluster_width_8": {"clusters": 15, "sms": 120, "pct": 81.1}
+    }
+  },
+  "roofline_ladder_tp8_gsm8k_m16_acc6_6": [
+    {"tier": "1. SGLang Baseline (1,450 kernels)", "step_ms": 12.63, "verify_ms": 12.03, "draft_ms": 0.44, "rest_ms": 0.16, "tok_s": 522.8, "roofline_pct": 23.1, "kernels": 1450},
+    {"tier": "2. LMSYS sgl-muse-mega (97 kernels)", "step_ms": 5.90, "verify_ms": 5.30, "draft_ms": 0.44, "rest_ms": 0.16, "tok_s": 1109.0, "roofline_pct": 49.5, "kernels": 97},
+    {"tier": "3. Phase-1 Folded-Triplet (42 kernels)", "step_ms": 4.94, "verify_ms": 4.34, "draft_ms": 0.44, "rest_ms": 0.16, "tok_s": 1336.2, "roofline_pct": 59.1, "kernels": 42},
+    {"tier": "4. Apex B300 Lossless (12 kernels)", "step_ms": 3.38, "verify_ms": 2.78, "draft_ms": 0.44, "rest_ms": 0.16, "tok_s": 1954.6, "roofline_pct": 86.5, "kernels": 12},
+    {"tier": "5. Apex B300 + MXFP8-Dense", "step_ms": 2.97, "verify_ms": 2.37, "draft_ms": 0.44, "rest_ms": 0.16, "tok_s": 2222.7, "roofline_pct": 88.6, "kernels": 12}
+  ],
+  "silicon_microbenchmarks_sm103a": [
+    {"name": "Sustained HBM3e Stream (2 GiB)", "baseline": "6,614 GB/s (144 SMs)", "optimized": "6,972 GB/s (148 SMs)", "speedup": "1.054x (+358 GB/s)"},
+    {"name": "L2 Cache Resident Read (64 MiB x16)", "baseline": "6,972 GB/s (HBM3e)", "optimized": "10,239 GB/s (L2)", "speedup": "1.47x"},
+    {"name": "NVLink5 P2P Sync under Active HBM", "baseline": "5.65 us (MEMBAR.ALL.SYS)", "optimized": "1.80 us (Lamport)", "speedup": "3.12x"},
+    {"name": "CUDA Graph Boundary Drain (60 layers)", "baseline": "719.0 us (60 x 1-Layer)", "optimized": "660.8 us (20 x SWAx3)", "speedup": "-58.2 us (-1.45 us/hop)"},
+    {"name": "4-GPU Muse Spark Layer Tail (Graph)", "baseline": "220.00 us (1.05 MB zb gather)", "optimized": "125.63 us (512 B norm-fold)", "speedup": "1.75x (cos=0.999995)"},
+    {"name": "GEMM-2 196-Tile SM Straggler Skew", "baseline": "3.62 us P10-P90 skew", "optimized": "0.58 us P10-P90 skew", "speedup": "6.24x less skew"},
+    {"name": "4-GPU [16, 8192] bf16 All-Reduce", "baseline": "49.82 us (Unicast P2P)", "optimized": "29.09 us (NVLS multimem)", "speedup": "1.71x"},
+    {"name": "Split-KV Decode Attention (KV=16K)", "baseline": "479.30 us (Online running-max)", "optimized": "325.41 us (Max-Free c0=32)", "speedup": "1.47x (99.97% bitwise)"}
+  ],
+  "live_accuracy_audit_tp4_bs1": {
+    "model": "MiniMaxAI/MiniMax-M3.1-Flash (426B VLM+MoE, NVFP4 experts + DSpark)",
+    "aime26_10": {
+      "standard_sglang": {"correct": 10, "total": 10, "pct": 100.0, "mean_tok_s": 625.4},
+      "shipped_msa_megakernel": {"correct": 8, "total": 10, "pct": 80.0, "mean_tok_s": 810.4, "peak_tok_s": 930.5}
+    },
+    "mmmu_pro_20": {
+      "standard_sglang": {"correct": 15, "total": 20, "pct": 75.0, "std10_pct": 80.0, "vision_pct": 70.0, "mean_tok_s": 507.1},
+      "shipped_msa_megakernel": {"correct": 12, "total": 20, "pct": 60.0, "std10_pct": 60.0, "vision_pct": 60.0, "mean_tok_s": 601.8}
+    },
+    "real_weight_kernel_precision_200_trials": {
+      "split_k3_deterministic": {"cosine_sim": 0.9999999985, "top1_match_pct": 100.0, "lossless": true},
+      "max_free_qk_norm_attn": {"bitwise_bf16_exact_pct": 99.967, "top1_match_pct": 100.0, "lossless": true},
+      "norm_folded_512b_fp32_acc": {"fp32_rel_l2_err": 1.79e-7, "top1_match_pct": 100.0, "lossless": true},
+      "naive_per_tensor_fp8_dense": {"cosine_sim": 0.999646, "top1_match_pct": 94.03, "lossless": false}
+    }
+  },
+  "aiperf_0_14_0_fixed_isl_osl_tp4_c1": [
+    {"isl": 1024, "prefix": 0, "osl": 512, "std_ttft_ms": 65.18, "mega_ttft_ms": 63.57, "std_itl_ms": 2.05, "mega_itl_ms": 1.76, "std_decode_tps": 488.30, "mega_decode_tps": 567.29, "gain_pct": 16.2},
+    {"isl": 4096, "prefix": 0, "osl": 512, "std_ttft_ms": 95.56, "mega_ttft_ms": 86.63, "std_itl_ms": 2.13, "mega_itl_ms": 1.78, "std_decode_tps": 468.47, "mega_decode_tps": 560.71, "gain_pct": 19.7},
+    {"isl": 8192, "prefix": 0, "osl": 1024, "std_ttft_ms": 109.12, "mega_ttft_ms": 108.12, "std_itl_ms": 1.99, "mega_itl_ms": 1.72, "std_decode_tps": 498.18, "mega_decode_tps": 580.86, "gain_pct": 16.6},
+    {"isl": 40960, "prefix": 32768, "osl": 1024, "std_ttft_ms": 202.98, "mega_ttft_ms": 196.52, "std_itl_ms": 1.95, "mega_itl_ms": 1.57, "std_decode_tps": 511.71, "mega_decode_tps": 636.47, "gain_pct": 24.4}
+  ]
+}
