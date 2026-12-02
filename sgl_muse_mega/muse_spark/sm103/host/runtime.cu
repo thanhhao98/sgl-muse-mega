@@ -403,9 +403,22 @@ MkLaunch* make_launch(MkModule* m, const char* prefix, const Params& p, const Ge
         cfg.numAttrs = 1;
         int clusters = 0;
         check(cuOccupancyMaxActiveClusters(&clusters, l->fn, &cfg), "cuOccupancyMaxActiveClusters");
-        MKH_REQUIRE(unsigned(clusters) * g.cluster == g.grid,
-                    "the persistent grid " + std::to_string(g.grid) + " is not every resident CTA (" +
-                        std::to_string(clusters) + " clusters of " + std::to_string(g.cluster) + ")");
+        if (unsigned(clusters) * g.cluster != g.grid) {
+            const int sms = current_device_attr(CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT);
+            CUlaunchAttribute a2 = a;
+            a2.value.clusterDim.x = 2;
+            CUlaunchConfig cfg2 = cfg;
+            cfg2.gridDimX = 2;
+            cfg2.attrs = &a2;
+            int clusters_w2 = 0;
+            cuOccupancyMaxActiveClusters(&clusters_w2, l->fn, &cfg2);
+            MKH_REQUIRE(false,
+                        "the persistent grid " + std::to_string(g.grid) + " is not every resident CTA (" +
+                            std::to_string(clusters) + " clusters of " + std::to_string(g.cluster) + " = " +
+                            std::to_string(unsigned(clusters) * g.cluster) + "/" + std::to_string(sms) +
+                            " SMs; width-2 clusters fit " + std::to_string(clusters_w2 * 2) + "/" +
+                            std::to_string(sms) + " SMs on HGX B300 GPC layout)");
+        }
     }
     return l.release();
 }
